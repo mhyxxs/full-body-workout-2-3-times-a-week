@@ -277,10 +277,27 @@ main{padding-bottom:calc(136px + env(safe-area-inset-bottom,0px))!important}
 #dock .stp,.nav{backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.07)),rgba(22,20,58,.74)}
 /* dock masuk dengan geser saja; opacity pada induk membuat blur anak ikut berkedip */
 html.anim #dock{opacity:1;transform:translateY(130px)}
+/* ===== v6: pembuka mulus ===== */
+html.anim .rv{opacity:.001}
+/* ===== v7: oranye jadi putih, hero kaca, hitung mundur memerah ===== */
+:root,:root[data-theme="light"],:root[data-theme="dark"]{--amber:#fff;--warn:#fff}
+main .hero{background-image:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.05))!important}
+.hero::before{color:#fff}
+.rt{color:#fff;transition:color .25s linear}
+#dock .go{color:#fff}
+.blocks span.on{background:rgba(255,255,255,.22)}
+#list li.on{background-color:rgba(255,255,255,.16);border-color:#fff}
+#list li.on::before{background:#fff;border-color:#fff;color:#14142e}
+.late{color:#fff}
+#dock.ring .stp{box-shadow:0 0 0 2px #ff4d4d,0 12px 26px rgba(0,6,50,.34)}
+/* ===== v8: judul lebih panjang tetap satu baris ===== */
+.hero h2{font-size:clamp(1.5rem,7vw,2.1rem)}
+/* ===== v9: hapus label "Sesi malam ini" ===== */
+#v-home .hero::before{content:none;display:none}
 </style>
 <script>document.documentElement.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches?'calm':'anim')</script>
 <main id="v-home" class="view">
-<header class="hero rv"><h2>Night Training</h2><p>Full body workout, 2–3 times a week.</p></header>
+<header class="hero rv"><h2>After Hours Training</h2><p>Full Body Workout<br>2–3 sessions per week</p></header>
 <div class="duo rv">
 <section class="card"><span>Progres</span><span class="big" id="pct">0%</span><progress id="bar" value="0" max="1"></progress></section>
 <section class="card"><span id="greet"></span><span class="big" id="day"></span><span id="date"></span></section>
@@ -292,7 +309,6 @@ html.anim #dock{opacity:1;transform:translateY(130px)}
 <section class="card blocks rv" id="blocks"><span>Pemanasan</span><span>Blok A</span><span>Blok B</span><span>Blok C</span></section>
 <h2 class="rv">Daftar latihan</h2>
 <ul id="list"></ul>
-<label class="rv"><input type="checkbox" id="short"> Mode singkat: blok C cukup 2 set</label>
 <div class="row rv"><button id="test">Tes alarm</button><button id="tipsBtn">Tips alarm</button><button id="reset">Ulang</button></div>
 </main>
 <main id="v-history" class="view" hidden>
@@ -356,17 +372,21 @@ html.anim #dock{opacity:1;transform:translateY(130px)}
 </script>
 
 <script>
-const $=id=>document.getElementById(id),KEY='fb-timer-v1',HK='fb-history-v1';
+const $=id=>document.getElementById(id),KEY='fb-timer-v2',HK='fb-history-v1';
 const put=(id,v)=>{const e=$(id);if(e._v!==v){e._v=v;e.textContent=v}};
-const B=[['A',['Push up','8–15 reps',60],['Barbell row','8–12 reps',60]],['B',['Shoulder press','8–12 reps',60],['Pull-up','4–8 reps',75]],['C',['RDL','8–10 reps',75],['Bulgarian split squat','8–10 reps per kaki',75]]];
-function build(short){
-  const s=[{t:'time',tag:'Pemanasan',name:'Pemanasan',info:'Jalan di tempat, putar bahu dan pinggul, squat, push up ringan',d:300}];
-  B.forEach(([L,...ex],bi)=>{const n=short&&L==='C'?2:3;
-    for(let k=1;k<=n;k++)ex.forEach(([name,reps,rest],i)=>{
-      s.push({t:'set',tag:`Blok ${L} · set ${k} dari ${n}`,name,info:reps});
-      const end=k===n&&i===1;
-      if(!(end&&bi===2))s.push({t:'time',tag:end?'Pindah blok':'Istirahat',name:end?'Siapkan alat':'Istirahat',info:end?'Siapkan beban blok berikutnya':'Atur napas',d:rest});
-    });});
+// [blok, nama, jumlah set, reps, istirahat antar set (dtk), waktu siap dari latihan sebelumnya (dtk)]
+const EX=[['A','Push up',3,8,60,0],['A','Barbell row',3,8,90,60],['B','Shoulder press',3,8,90,60],['B','Pull-up',3,8,120,30],['C','RDL',2,8,90,75],['C','Bulgarian split squat',2,8,90,45]];
+const repsOf=n=>'8 reps'+(n.startsWith('Bulgarian')?' per kaki':'');
+function build(){
+  const s=[{t:'time',x:0,tag:'Pemanasan',name:'Pemanasan',info:'Jalan di tempat, putar bahu dan pinggul, squat, push up ringan',d:300}];
+  EX.forEach(([L,name,n,r,rest,prep],xi)=>{
+    const x=xi+1;
+    if(xi>0)s.push({t:'time',x,tag:'Pindah alat',name:'Siapkan '+name,info:'Siapkan alat dan beban',d:prep});
+    for(let k=1;k<=n;k++){
+      s.push({t:'set',x,tag:`Blok ${L} · set ${k} dari ${n}`,sub:`${repsOf(name)} · set ${k} dari ${n}`,name,info:repsOf(name)});
+      if(k<n)s.push({t:'time',x,tag:`Istirahat · lanjut set ${k+1}`,name:'Istirahat',info:'Atur napas sebelum set berikutnya',d:rest});
+    }
+  });
   return s;
 }
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,M=window.Motion;let G,fx=false;
@@ -377,7 +397,7 @@ let S,st;
 const fresh=short=>({i:0,start:0,end:0,left:null,paused:0,pausedMs:0,done:0,short,ring:false,logged:false});
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||Date.now()-st.start>3*3600e3)st=fresh(!!(st&&st.short));
-S=build(st.short);
+S=build();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let H=[];try{H=JSON.parse(localStorage.getItem(HK))||[]}catch(e){}
 const saveH=()=>{try{localStorage.setItem(HK,JSON.stringify(H.slice(-200)))}catch(e){}};
@@ -387,16 +407,16 @@ const dh=s=>s>=3600?Math.floor(s/3600)+'j '+Math.round(s%3600/60)+'m':Math.round
 const fHM=new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit'}),fHMS=new Intl.DateTimeFormat('id-ID',{hour:'numeric',minute:'numeric',second:'numeric'}),fWD=new Intl.DateTimeFormat('id-ID',{weekday:'long'}),fDT=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric'});
 const hm=t=>fHM.format(t);
 
-let ac,alarmId,lock;
+let ac,alarmId,alarmT,lock;
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
 function beep(){if(!ac)return;[0,.25,.5].forEach(o=>{const a=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+o;a.type='square';a.frequency.value=988;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);a.connect(g).connect(ac.destination);a.start(t);a.stop(t+.2)});navigator.vibrate&&navigator.vibrate([300,100,300])}
-function startAlarm(){stopAlarm();beep();alarmId=setInterval(beep,1200)}
-function stopAlarm(){clearInterval(alarmId);alarmId=null}
+function startAlarm(){stopAlarm();beep();alarmId=setInterval(beep,1200);alarmT=setTimeout(stopAlarm,6000)}
+function stopAlarm(){clearInterval(alarmId);clearTimeout(alarmT);alarmId=null}
 async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
 
 function logSession(){
   if(st.logged||!st.start)return;st.logged=true;
-  H.push({start:st.start,done:st.done,dur:Math.round((st.done-st.start-st.pausedMs)/1000),sets:S.filter(x=>x.t==='set').length,short:st.short});
+  H.push({start:st.start,done:st.done,dur:Math.round((st.done-st.start-st.pausedMs)/1000),sets:S.filter(x=>x.t==='set').length,});
   saveH();drawHist();drawProg();
 }
 function enter(i){
@@ -407,8 +427,7 @@ function enter(i){
 function unpause(){if(!st.paused)return;const d=Date.now()-st.paused;st.pausedMs+=d;if(st.end)st.end+=d;st.paused=0}
 function expected(from){return S.slice(from).reduce((a,x)=>a+(x.d||(x.name.startsWith('Bulgarian')?70:40)),0)}
 
-const items=[['Pemanasan','5 menit','Pemanasan']];
-B.forEach(([L,...ex])=>ex.forEach(([n,r])=>items.push([n,r,L])));
+const items=[['Pemanasan','5 menit','Pemanasan',0,0],...EX.map(([L,n,s,r,rest])=>[n,repsOf(n),L,s,rest])];
 let listShort,lastStep,lastOn,lastIcon;
 function popStep(){
   const key=[!!st.start,st.i,st.ring].join();
@@ -426,18 +445,8 @@ function setIcon(n,label){
 }
 function drawList(){
   const step=S[st.i];
-  const cur=!st.start||!step?null:step.t==='set'?step:step.tag==='Pemanasan'?step:S.slice(st.i+1).find(x=>x.t==='set');
-  const first=!$('list').children.length;
-  if(first||listShort!==st.short){
-    listShort=st.short;
-    items.forEach(([n,r,L],i)=>{
-      const warm=L==='Pemanasan',sets=st.short&&L==='C'?2:3;
-      const rest=warm?0:B.find(b=>b[0]===L).slice(1).find(x=>x[0]===n)[2];
-      if(first)$('list').insertAdjacentHTML('beforeend',`<li class="rv"><b>${n}</b><small></small></li>`);
-      $('list').children[i].querySelector('small').textContent=warm?r:`Blok ${L}: ${sets} set × ${r}, istirahat ${rest} detik`;
-    });
-  }
-  const on=cur?items.findIndex(x=>x[0]===cur.name):-1;
+  if(!$('list').children.length)items.forEach(([n,r,L,sets,rest])=>$('list').insertAdjacentHTML('beforeend',`<li class="rv"><b>${n}</b><small>${L==='Pemanasan'?r:`Blok ${L}: ${sets} set × ${r}, istirahat ${rest} detik`}</small></li>`));
+  const on=!st.start||!step?-1:step.x;
   const fin=st.start&&st.i>=S.length,key=on+'|'+!!fin;
   if(key!==lastOn){
     lastOn=key;
@@ -452,6 +461,7 @@ function drawList(){
   put('pct',Math.round(Math.min(st.i/S.length,1)*100)+'%');
   popStep();
 }
+let lastCol;
 function render(){
   const now=st.paused||Date.now(),step=S[st.i],fin=st.start&&st.i>=S.length;
   if(st.start&&!st.paused&&st.end&&!st.ring&&now>=st.end){st.ring=true;startAlarm();save()}
@@ -471,17 +481,21 @@ function render(){
   $('dock').classList.toggle('ring',st.ring);
   if(fin){put('tag','Total waktu');put('name','Latihan beres');put('info','Total waktu');put('clk',hms(el));put('next','Lanjut pendinginan ringan.')}
   else{
-    put('tag',step.t==='set'?step.info:step.tag);put('name',st.ring?'Waktu habis!':step.name);put('info',step.info);
+    put('tag',step.sub||step.tag);put('name',st.ring?'Waktu habis!':step.name);put('info',step.info);
     put('clk',step.t==='set'?'GO':fmt(st.end?Math.ceil((st.end-now)/1000):step.d));
     const nx=S.slice(st.i+1).find(x=>x.t==='set');put('next',nx?`Berikutnya: ${nx.name} (${nx.tag})`:'Ini set terakhir.');
   }
-  const lab=!st.start?'Mulai':fin?'Latihan baru':st.paused?'Lanjutkan':st.ring?'Matikan alarm':step.t==='set'?'Selesai set':'Lanjut';
-  setIcon(!st.start||st.paused?'play':fin?'redo':st.ring?'stop':step.t==='set'?'check':'next',lab);
+  // hitung mundur: putih -> merah pada 15 detik terakhir, merah penuh saat habis
+  let f=0;
+  if(st.start&&!fin&&step.t==='time'&&st.end){const rem=(st.end-now)/1000;f=st.ring||rem<=0?1:Math.round(Math.min(1,Math.max(0,1-rem/15))*20)/20}
+  const col=`rgb(255,${Math.round(255-f*178)},${Math.round(255-f*178)})`;
+  if(col!==lastCol){lastCol=col;$('clk').parentNode.style.color=col}
+  const lab=!st.start?'Mulai':fin?'Latihan baru':st.paused?'Lanjutkan':st.ring?'Lanjut':step.t==='set'?'Selesai set':'Lanjut';
+  setIcon(!st.start||st.paused?'play':fin?'redo':st.ring?'next':step.t==='set'?'check':'next',lab);
   $('back').disabled=!st.start||st.i===0;
   $('skip').disabled=!st.start||fin;
   $('plus').disabled=!st.start||fin||step.t!=='time';
   $('pause').disabled=!st.start||fin||!!st.paused;
-  $('short').checked=st.short;$('short').disabled=!!st.start;
 }
 const act=(id,fn)=>$(id).addEventListener('click',()=>{audio();fn();save();render()});
 act('main',()=>{
@@ -497,17 +511,16 @@ act('pause',()=>{st.paused=Date.now();stopAlarm();st.ring=false});
 act('test',()=>{if(!alarmId){beep()}});
 let armed=0;
 act('reset',()=>{
-  if(Date.now()<armed){stopAlarm();st=fresh(st.short);S=build(st.short);armed=0;$('reset').textContent='Ulang'}
+  if(Date.now()<armed){stopAlarm();st=fresh(st.short);S=build();armed=0;$('reset').textContent='Ulang'}
   else{armed=Date.now()+3000;$('reset').textContent='Yakin ulang?';setTimeout(()=>$('reset').textContent='Ulang',3000)}
 });
-$('short').addEventListener('change',e=>{st.short=e.target.checked;S=build(st.short);save();render()});
 document.addEventListener('pointerdown',audio);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(st.start&&!st.done)awake();render()}});
 
 // ===== Riwayat dan Progres =====
 function drawHist(){
   $('histEmpty').hidden=H.length>0;$('histClear').hidden=!H.length;
-  $('hist').innerHTML=H.slice().reverse().map(r=>`<li class="rec rv"><div class="dbadge"><b>${new Date(r.start).getDate()}</b><small>${new Date(r.start).toLocaleDateString('id-ID',{month:'short'})}</small></div><div><span>${new Date(r.start).toLocaleDateString('id-ID',{weekday:'long'})}</span><small>${hm(r.start)}–${hm(r.done)} · ${r.sets} set${r.short?' · mode singkat':''}</small></div><b class="dur">${hms(r.dur)}</b></li>`).join('');
+  $('hist').innerHTML=H.slice().reverse().map(r=>`<li class="rec rv"><div class="dbadge"><b>${new Date(r.start).getDate()}</b><small>${new Date(r.start).toLocaleDateString('id-ID',{month:'short'})}</small></div><div><span>${new Date(r.start).toLocaleDateString('id-ID',{weekday:'long'})}</span><small>${hm(r.start)}–${hm(r.done)} · ${r.sets} set</small></div><b class="dur">${hms(r.dur)}</b></li>`).join('');
 }
 let clr=0;
 $('histClear').onclick=()=>{
@@ -551,7 +564,7 @@ function initScroll2(){
 }
 function initScroll3(){
   reveal($('v-'+views[curTab]),true);
-  if(fx&&window.ScrollTrigger)G.to('.hero h2',{yPercent:-28,ease:'none',scrollTrigger:{trigger:'#v-home .hero',start:'top 10%',end:'bottom top',scrub:.5}});
+  if(fx&&window.ScrollTrigger)G.to('.hero h2',{yPercent:-28,ease:'none',scrollTrigger:{trigger:document.body,start:0,end:260,scrub:true}});
 }
 function reveal(view,instant){
   let els=[...view.querySelectorAll('.rv:not(.seen)')];
@@ -609,18 +622,19 @@ drawHist();drawProg();render();moveInd(1,true);
 setInterval(()=>{if(!document.hidden)render()},250);
 
 // pembukaan: tunggu font dan dua frame supaya tidak patah saat dekode aset besar
+const first8=()=>[...document.querySelectorAll('#v-home .rv')].slice(0,8);
+if(document.documentElement.classList.contains('anim'))first8().forEach(e=>e.style.willChange='transform,opacity');
 function intro(){
   window.__ok=1;
-  // pembuka memakai Motion (WAAPI, jalan di compositor) hanya untuk yang tampak di layar
-  // WAAPI langsung, tanpa ukur layout: 8 elemen pertama = isi layar pertama
-  [...document.querySelectorAll('#v-home .rv')].slice(0,8).forEach((e,i)=>{
+  first8().forEach((e,i)=>{
     e.classList.add('seen');
-    if(!calm)e.animate({opacity:[0,1],transform:['translateY(16px)','none']},{duration:450,delay:i*40,easing:'cubic-bezier(.2,.9,.25,1)',fill:'backwards'});
+    if(calm){e.style.willChange='';return}
+    e.animate({opacity:[.001,1],transform:['translateY(20px)','none']},{duration:650,delay:i*55,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}).finished.then(()=>{e.style.willChange=''}).catch(()=>{});
   });
-  A('#dock',{y:[130,0]},{type:'spring',stiffness:260,damping:28,delay:.2});
-  setTimeout(()=>idle(initScroll),1000);
+  A('#dock',{y:[130,0]},{type:'spring',stiffness:260,damping:28,delay:.25});
+  setTimeout(()=>idle(initScroll),1700);
 }
-(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(intro);
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,80))))).then(intro);
 setTimeout(()=>{if(!window.__ok)document.documentElement.classList.remove('anim')},3500);
 </script>
 </body></html>
