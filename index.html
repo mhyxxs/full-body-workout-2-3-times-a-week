@@ -496,6 +496,16 @@ main .card.flamec{gap:8px;justify-content:space-between}
 .yact svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:30;max-width:86%;padding:10px 18px;border-radius:99px;background:rgba(37,19,77,.92);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:.85rem;text-align:center;opacity:0;pointer-events:none;transform:translate(-50%,8px);transition:opacity .25s,transform .25s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+/* ===== v18: daftar latihan model baru (grup, fokus otot, pil tipe) ===== */
+main #list li.grp{background:none!important;border:0;box-shadow:none;padding:10px 4px 0;min-height:0;counter-increment:none;font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;color:var(--mutx)}
+#list li.grp::before,#list li.grp::after{display:none}
+main #list li[data-i]{padding:13px 112px 13px 58px}
+#list li[data-i]::after{content:attr(data-t);position:absolute;right:14px;top:50%;transform:translateY(-50%);padding:4px 10px;border-radius:99px;font-size:.7rem;font-family:var(--mono);background:rgba(46,213,115,.16);color:#5ee59a}
+#list li[data-t=Isolation]::after{background:rgba(80,140,255,.2);color:#8fb4ff}
+#list li.on[data-t=Compound]::after{color:#5ee59a}#list li.on[data-t=Isolation]::after{color:#8fb4ff}
+#list li .fc{margin-top:2px}
+.blk .bt{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin-top:8px}
+.blk .bt span{font-family:var(--mono);font-size:.74rem;color:var(--mutx);align-self:center}.blk .bt b{font-weight:400!important;color:#fff;font-size:.9rem}
 </style>
 <script>document.documentElement.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches?'calm':'anim')</script>
 <main id="v-home" class="view">
@@ -510,15 +520,16 @@ main .card.flamec{gap:8px;justify-content:space-between}
 <section class="card week rv"><div class="wtop"><div><span class="eyebrow">Minggu ini</span><b class="bigp" id="hPct">0%</b></div><span class="mono dim" id="hSub">0 dari 2 sesi</span></div><svg id="hg" viewBox="0 0 320 84" aria-hidden="true"></svg><div class="gletters" id="hgl"></div></section>
 <div class="grid rv">
 <section class="card flamec"><div class="fr"><span class="flw"><span class="fl"></span></span><div><b class="n" id="hStk">0</b><small>Minggu beruntun</small></div></div><small id="hLast"></small></section>
-<section class="card"><span class="eyebrow">Program</span><span class="pill">Full Body</span><small>6 latihan · 16 set</small></section>
+<section class="card"><span class="eyebrow">Program</span><span class="pill">Full Body</span><small>7 latihan · 18 set</small></section>
 </div>
 <section class="times rv">
 <div>Jam sekarang<b id="now">--.--.--</b></div><div>Mulai<b id="from">--.--</b></div><div><span id="toLabel">Estimasi usai</span><b id="to">--.--</b></div>
 </section>
 <div class="top rv"><span>Berjalan <b id="total">00:00</b></span><span id="eta"></span></div>
-<section class="card blocks rv" id="blocks"><span>Pemanasan</span><span>Blok A</span><span>Blok B</span><span>Blok C</span></section>
-<div class="lbl rv"><span>Daftar latihan</span><span>6 latihan</span></div>
+<section class="card blocks rv" id="blocks"><span>Blok A</span><span>Blok B</span><span>Blok C</span><span>Finisher</span></section>
+<div class="lbl rv"><span>Daftar latihan</span><span>7 latihan</span></div>
 <ul id="list"></ul>
+<section class="card blk rv"><span class="eyebrow">Pembagian blok</span><div class="bt"><span>Blok A</span><b>RDL, Bulgarian Split Squat</b><span>Blok B</span><b>Pull-up, Barbell Row</b><span>Blok C</span><b>Push-up, Shoulder Press</b><span>Finisher</span><b>Lateral Raise</b></div></section>
 <div class="row rv"><button id="test">Tes alarm</button><button id="tipsBtn">Tips alarm</button><button id="reset">Ulang</button></div>
 </main>
 <main id="v-history" class="view" hidden>
@@ -610,19 +621,28 @@ main .card.flamec{gap:8px;justify-content:space-between}
 </script>
 
 <script>
-const $=id=>document.getElementById(id),KEY='fb-timer-v2',HK='fb-history-v1';
+const $=id=>document.getElementById(id),KEY='fb-timer-v3',HK='fb-history-v1';
 const put=(id,v)=>{const e=$(id);if(e._v!==v){e._v=v;e.textContent=v}};
-// [blok, nama, jumlah set, reps, istirahat antar set (dtk), waktu siap dari latihan sebelumnya (dtk)]
-const EX=[['A','Push up',3,8,60,0],['A','Barbell row',3,8,90,60],['B','Shoulder press',3,8,90,60],['B','Pull-up',3,8,120,30],['C','RDL',2,8,90,75],['C','Bulgarian split squat',2,8,90,45]];
-const repsOf=n=>'8 reps'+(n.startsWith('Bulgarian')?' per kaki':'');
+// urutan sesi: Blok A (RDL, Bulgarian), B (Pull-up, Barbell Row), C (Push-up, Shoulder Press), lalu finisher
+// s=jumlah set, r=repetisi, rest=istirahat antar set (dtk), prep=waktu siap alat dari latihan sebelumnya (dtk)
+const EX=[
+{L:'A',n:'RDL',s:2,r:'8',rest:90,prep:0,t:'Compound'},
+{L:'A',n:'Bulgarian Split Squat',s:2,r:'8',kaki:1,rest:90,prep:45,t:'Compound'},
+{L:'B',n:'Pull-up',s:3,r:'8',rest:120,prep:30,t:'Compound'},
+{L:'B',n:'Barbell Row',s:3,r:'8',rest:90,prep:60,t:'Compound'},
+{L:'C',n:'Push-up',s:3,r:'8',rest:60,prep:30,t:'Compound'},
+{L:'C',n:'Shoulder Press',s:3,r:'8',rest:90,prep:60,t:'Compound'},
+{L:'F',n:'Lateral Raise',s:2,r:'12–15',rest:60,prep:30,t:'Isolation'}];
+const BL={A:'Blok A',B:'Blok B',C:'Blok C',F:'Finisher'};
+const repsOf=e=>e.r+' reps'+(e.kaki?' per kaki':'');
 function build(){
-  const s=[{t:'time',x:0,tag:'Pemanasan',name:'Pemanasan',info:'Jalan di tempat, putar bahu dan pinggul, squat, push up ringan',d:300}];
-  EX.forEach(([L,name,n,r,rest,prep],xi)=>{
-    const x=xi+1;
-    if(xi>0)s.push({t:'time',x,tag:'Pindah alat',name:'Siapkan '+name,info:'Siapkan alat dan beban',d:prep});
-    for(let k=1;k<=n;k++){
-      s.push({t:'set',x,k,n,tag:`Blok ${L} · set ${k} dari ${n}`,sub:`${repsOf(name)} · set ${k} dari ${n}`,name,info:repsOf(name)});
-      if(k<n)s.push({t:'time',x,tag:`Istirahat · lanjut set ${k+1}`,name:'Istirahat',info:'Atur napas sebelum set berikutnya',d:rest});
+  // pemanasan hanya langkah awal di navbar (x:-1 = tidak ada di daftar latihan)
+  const s=[{t:'time',x:-1,tag:'Pemanasan',name:'Pemanasan',info:'Jalan di tempat, putar bahu dan pinggul, squat, push up ringan',d:300}];
+  EX.forEach((e,xi)=>{
+    if(xi>0)s.push({t:'time',x:xi,tag:'Pindah alat',name:'Siapkan '+e.n,info:'Siapkan alat dan beban',d:e.prep});
+    for(let k=1;k<=e.s;k++){
+      s.push({t:'set',x:xi,k,n:e.s,tag:`${BL[e.L]} · set ${k} dari ${e.s}`,sub:`${repsOf(e)} · set ${k} dari ${e.s}`,name:e.n,info:repsOf(e)});
+      if(k<e.s)s.push({t:'time',x:xi,tag:`Istirahat · lanjut set ${k+1}`,name:'Istirahat',info:'Atur napas sebelum set berikutnya',d:e.rest});
     }
   });
   return s;
@@ -663,9 +683,8 @@ function enter(i){
   else{st.done=0;st.end=S[i].t==='time'?Date.now()+S[i].d*1000:0}
 }
 function unpause(){if(!st.paused)return;const d=Date.now()-st.paused;st.pausedMs+=d;if(st.end)st.end+=d;st.paused=0}
-function expected(from){return S.slice(from).reduce((a,x)=>a+(x.d||(x.name.startsWith('Bulgarian')?70:40)),0)}
+function expected(from){return S.slice(from).reduce((a,x)=>a+(x.d||(x.name.startsWith('Bulgarian')?70:x.name.startsWith('Lateral')?45:40)),0)}
 
-const items=[['Pemanasan','5 menit','Pemanasan',0,0],...EX.map(([L,n,s,r,rest])=>[n,repsOf(n),L,s,rest])];
 let listShort,lastStep,lastOn,lastIcon;
 function popStep(){
   const key=[!!st.start,st.i,st.ring].join();
@@ -683,13 +702,20 @@ function setIcon(n,label){
 }
 function drawList(){
   const step=S[st.i];
-  if(!$('list').children.length)items.forEach(([n,r,L,sets,rest])=>$('list').insertAdjacentHTML('beforeend',`<li class="rv" data-s="${L==='Pemanasan'?'5 mnt':sets+'×8'}"><b>${n}</b><small>${L==='Pemanasan'?r:`Blok ${L}: ${sets} set × ${r}, istirahat ${rest} detik`}</small></li>`));
+  if(!$('list').children.length){
+    let h='';
+    EX.forEach((e,i)=>{
+      if(i===0||e.t!==EX[i-1].t)h+=`<li class="grp rv" aria-hidden="true">BLOK ${e.t.toUpperCase()}</li>`;
+      h+=`<li class="rv" data-i="${i}" data-t="${e.t}"><b>${e.n}</b><small>${e.s} set × ${e.r} repetisi${e.kaki?' per kaki':''} · Istirahat ${e.rest} detik</small></li>`;
+    });
+    $('list').innerHTML=h;
+  }
   const on=!st.start||!step?-1:step.x;
   const fin=st.start&&st.i>=S.length,key=on+'|'+!!fin;
   if(key!==lastOn){
     lastOn=key;
-    [...$('list').children].forEach((li,i)=>{li.classList.toggle('on',i===on);li.classList.toggle('done',!!st.start&&(fin||(on>=0&&i<on)))});
-    const bi=on<0?-1:['Pemanasan','A','B','C'].indexOf(items[on][2]);
+    $('list').querySelectorAll('li[data-i]').forEach(li=>{const i=+li.dataset.i;li.classList.toggle('on',i===on);li.classList.toggle('done',!!st.start&&(fin||(on>=0&&i<on)))});
+    const bi=on<0?-1:['A','B','C','F'].indexOf(EX[on].L);
     [...$('blocks').children].forEach((e,i)=>e.classList.toggle('on',i===bi));
   }
   const d=new Date(),hr=d.getHours();
